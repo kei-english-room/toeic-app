@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TOEIC SPACE - TOEIC Reading & 構文解析</title>
+
+  <!-- Tailwind CSS & Marked.js & DOMPurify CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+
+    .markdown-body h3 { font-size: 1.125rem; font-weight: 700; margin-top: 1rem; margin-bottom: 0.5rem; color: #1e3a8a; border-bottom: 2px solid #e2e8f0; padding-bottom: 0.25rem; }
+    .markdown-body p { margin-bottom: 0.75rem; line-height: 1.6; }
+    .markdown-body ul { list-style-type: disc; padding-left: 1.25rem; margin-bottom: 0.75rem; }
+    .markdown-body strong { color: #0f172a; }
+    .markdown-body ol { list-style-type: decimal; padding-left: 1.25rem; margin-bottom: 0.75rem; }
+    .markdown-body code { background: #f1f5f9; color: #334155; padding: 0.1rem 0.35rem; border-radius: 0.25rem; font-size: 0.95em; word-break: break-word; }
+    .markdown-body details { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 0.5rem; padding: 0.5rem 0.75rem; margin: 0.25rem 0 1rem; }
+    .markdown-body details > summary { cursor: pointer; font-weight: 700; color: #1d4ed8; }
+    .markdown-body details[open] > summary { margin-bottom: 0.5rem; }
+    .grammar-chapter > summary::-webkit-details-marker, .grammar-item > summary::-webkit-details-marker { display: none; }
+    .grammar-chapter > summary, .grammar-item > summary { list-style: none; }
+    .grammar-chapter[open] > summary .chev, .grammar-item[open] > summary .chev { transform: rotate(180deg); }
+    mark.gb-hit { background: #fef08a; padding: 0 0.1rem; border-radius: 0.15rem; }
+
+    /* 単語カード（フラッシュカード）用CSS */
+    .card-container {
+      max-width: 520px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .card-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 15px;
+    }
+
+    .card-controls select {
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 13px;
+    }
+
+    .flashcard {
+      width: 100%;
+      min-height: 280px;
+      perspective: 1000px;
+      cursor: pointer;
+      margin-bottom: 20px;
+    }
+
+    .flashcard-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 280px;
+      text-align: center;
+      transition: transform 0.6s;
+      transform-style: preserve-3d;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.12);
+      border-radius: 14px;
+    }
+
+    .flashcard.flipped .flashcard-inner {
+      transform: rotateY(180deg);
+    }
+
+    .flashcard-front, .flashcard-back {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      min-height: 280px;
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+      border-radius: 14px;
+      padding: 20px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background: #ffffff;
+      border: 2px solid #e2e8f0;
+    }
+
+    .flashcard-back {
+      transform: rotateY(180deg);
+      background: #f8fafc;
+      justify-content: space-between;
+    }
+
+    .badge {
+      background-color: #3b82f6;
+      color: white;
+      padding: 3px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    #card-front-text {
+      font-size: 26px;
+      color: #1e293b;
+      margin: 15px 0;
+      word-break: break-word;
+    }
+
+    #card-back-main {
+      font-size: 24px;
+      color: #0f172a;
+      margin-top: 5px;
+      margin-bottom: 10px;
+      word-break: break-word;
+    }
+
+    .hint-text {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    .card-detail-box {
+      width: 100%;
+      text-align: left;
+      background: #ffffff;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .card-point {
+      font-size: 13px;
+      color: #d97706;
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+
+    .card-source-box {
+      font-size: 12px;
+      color: #475569;
+      border-top: 1px dashed #cbd5e1;
+      padding-top: 6px;
+    }
+
+    .card-source {
+      margin-top: 4px;
+      font-style: italic;
+      color: #334155;
+      line-height: 1.4;
+      max-height: 60px;
+      overflow-y: auto;
+    }
+
+    .card-navigation {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .btn-nav, .btn-secondary {
+      padding: 8px 16px;
+      border-radius: 6px;
+      border: none;
+      background-color: #1e293b;
+      color: white;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .btn-nav:hover, .btn-secondary:hover {
+      background-color: #334155;
+    }
+  </style>
+</head>
+
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- ログイン画面（Googleログイン） -->
+  <div id="login-screen" class="fixed inset-0 z-[100] bg-slate-900 flex items-center justify-center px-4 hidden">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6">
+      <div class="text-center mb-5">
+        <span class="text-3xl font-black bg-clip-text text-transparent bg-gradient-to-r from-blue-500 to-indigo-400">TOEIC SPACE</span>
+        <p class="text-xs text-slate-500 mt-2">Googleアカウントでログインします</p>
+      </div>
+
+      <div id="gate-loading" class="text-center py-4">
+        <p class="text-sm text-slate-600">ログイン状態を確認しています...</p>
+      </div>
+
+      <form id="gate-register" onsubmit="submitGoogleRegister(event)" class="space-y-3 hidden">
+        <p class="text-xs text-slate-500">はじめての方は、お名前を入れて登録を申請してください。Kei先生の承認が完了すると使えるようになります。</p>
+        <p class="text-xs text-slate-600">ログイン中のアカウント<br><span id="gate-email" class="font-bold break-all"></span></p>
+        <label class="block text-xs font-bold text-slate-600">お名前
+          <input id="gate-name" type="text" autocomplete="name" class="mt-1 w-full p-2.5 border border-slate-300 rounded-lg text-sm font-normal focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+        </label>
+        <p id="gate-register-error" class="hidden text-xs text-red-600 bg-red-50 border border-red-200 rounded p-2"></p>
+        <button id="gate-register-btn" type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-lg text-sm transition shadow-sm">登録を申請する</button>
+      </form>
+
+      <div id="gate-pending" class="hidden text-center py-2">
+        <p class="text-sm font-bold text-slate-700 mb-2">登録申請を受け付けました</p>
+        <p class="text-xs text-slate-500">Kei先生の承認が完了すると使えるようになります。<br>承認されたら、下のボタンで確認してください。</p>
+        <p class="text-xs text-slate-600 mt-3 break-all" id="gate-pending-email"></p>
+        <button type="button" onclick="bootstrapGoogle()" class="mt-4 w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg text-sm transition shadow-sm">承認されたか確認する</button>
+      </div>
+
+      <div id="gate-start" class="hidden">
+        <div id="gis-button" class="flex justify-center"></div>
+        <p id="gis-loading" class="text-xs text-slate-500 text-center mt-2">Googleログインを読み込んでいます...</p>
+      </div>
+
+      <p id="login-error" class="hidden text-xs text-red-600 bg-red-50 border border-red-200 rounded p-2 mt-3"></p>
+      <p class="text-[11px] text-slate-400 mt-4 text-center">別のGoogleアカウントで入る場合は、ブラウザのGoogleアカウントを切り替えてから開き直してください。</p>
+    </div>
+  </div>
+
+  <!-- ヘッダー -->
+  <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-50">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center">
+      <div class="flex items-center space-x-3">
+        <span class="text-2xl font-black bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-indigo-300">TOEIC SPACE</span>
+        <span class="hidden sm:inline text-xs bg-slate-800 text-slate-300 px-2 py-1 rounded border border-slate-700">TOEIC & 構文解析</span>
+      </div>
+      <div class="flex items-center space-x-2">
+        <span id="user-name" class="text-xs text-slate-300 max-w-[7rem] sm:max-w-[12rem] truncate"></span>
+        <button onclick="loadData()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded flex items-center space-x-1 border border-slate-700 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+          <span>更新</span>
+        </button>
+        <button onclick="logout()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded border border-slate-700 transition">ログアウト</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ナビゲーションタブ -->
+  <nav class="bg-white border-b border-slate-200 shadow-sm sticky top-[53px] z-40">
+    <div class="max-w-6xl mx-auto px-2 flex overflow-x-auto space-x-1 sm:space-x-2 py-2 text-xs sm:text-sm font-medium">
+      <button onclick="switchTab('custom')" id="tab-custom" class="tab-btn px-3 py-2 rounded-lg transition whitespace-nowrap bg-blue-50 text-blue-700 font-semibold">⚡ AIコピペ構文解析</button>
+      <button onclick="switchTab('exam')" id="tab-exam" class="tab-btn px-3 py-2 rounded-lg transition whitespace-nowrap text-slate-600 hover:bg-slate-100">📚 TOEIC実践問題</button>
+      <button onclick="switchTab('flashcard')" id="tab-flashcard" class="tab-btn px-3 py-2 rounded-lg transition whitespace-nowrap text-slate-600 hover:bg-slate-100">🎴 単語カード</button>
+      <button onclick="switchTab('vocab')" id="tab-vocab" class="tab-btn px-3 py-2 rounded-lg transition whitespace-nowrap text-slate-600 hover:bg-slate-100">📖 単語帳</button>
+      <button onclick="switchTab('idiom')" id="tab-idiom" class="tab-btn px-3 py-2 rounded-lg transition whitespace-nowrap text-slate-600 hover:bg-slate-100">🧩 熟語帳</button>
+      <button onclick="switchTab('grammarBook')" id="tab-grammarBook" class="tab-btn px-3 py-2 rounded-lg transition whitespace-nowrap text-slate-600 hover:bg-slate-100">📘 基礎文法書</button>
+      <button onclick="switchTab('customList')" id="tab-customList" class="tab-btn px-3 py-2 rounded-lg transition whitespace-nowrap text-slate-600 hover:bg-slate-100">📑 解析ノート履歴</button>
+    </div>
+  </nav>
+
+  <!-- メインコンテンツ -->
+  <main class="max-w-6xl mx-auto px-4 py-6 flex-grow w-full">
+
+    <!-- 管理者用：承認待ちリスト -->
+    <section id="admin-panel" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6">
+      <h2 class="text-sm font-bold text-amber-800 mb-2">🔔 登録申請の承認待ち</h2>
+      <div id="admin-pending-list" class="space-y-2 text-sm text-slate-700">読み込み中...</div>
+    </section>
+
+    <!-- 1. AIコピペ構文解析 -->
+    <section id="sec-custom" class="tab-content">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6 mb-6">
+        <h2 class="text-lg font-bold text-slate-800 mb-2 flex items-center">
+          <span class="bg-blue-100 text-blue-800 text-xs font-semibold mr-2 px-2.5 py-0.5 rounded">AI機能</span> 英文の即時解釈 & 構文解析
+        </h2>
+        <p class="text-xs text-slate-500 mb-4">TOEICの長文や気になる英文を貼り付けると、SVOC解析・和訳・重要単語・文法ポイントを自動解析し、ノートに保存します。</p>
+
+        <textarea id="customInput" rows="4" maxlength="3000" class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm mb-3" placeholder="ここに英文を入力またはペーストしてください..."></textarea>
+
+        <div class="flex justify-between items-center">
+          <div class="flex flex-col">
+            <span id="charCount" class="text-xs text-slate-400">0 文字</span>
+            <span id="ai-usage-text" class="text-[11px] text-slate-500"></span>
+          </div>
+          <button onclick="executeAnalysis()" id="analyzeBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2.5 rounded-lg text-sm transition flex items-center space-x-2 shadow-sm">
+            <span>解析を実行する</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 解析結果表示エリア -->
+      <div id="analysisResultCard" class="hidden bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6">
+        <h3 class="text-md font-bold text-slate-800 mb-3 border-b pb-2 flex justify-between items-center">
+          <span>解析結果</span>
+          <span class="text-xs text-green-600 bg-green-50 px-2 py-1 rounded border border-green-200">自動保存完了</span>
+        </h3>
+        <div id="analysisOutput" class="markdown-body text-sm text-slate-700 leading-relaxed"></div>
+      </div>
+    </section>
+
+    <!-- 2. TOEIC実践問題 -->
+    <section id="sec-exam" class="tab-content hidden">
+      <!-- レベル選択フィルター -->
+      <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm mb-4 space-y-3">
+        <div class="flex items-center space-x-2">
+          <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Target Level:</span>
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="filterExamLevel('初級')" id="level-btn-初級" class="exam-level-btn bg-slate-100 text-slate-600 hover:bg-slate-200 px-3 py-1 rounded-full text-xs font-semibold transition">初級 (500-650)</button>
+            <button onclick="filterExamLevel('中級')" id="level-btn-中級" class="exam-level-btn bg-slate-100 text-slate-600 hover:bg-slate-200 px-3 py-1 rounded-full text-xs font-semibold transition">中級 (650-800)</button>
+            <button onclick="filterExamLevel('上級')" id="level-btn-上級" class="exam-level-btn bg-blue-600 text-white px-3 py-1 rounded-full text-xs font-semibold shadow-sm transition">上級 (800-990)</button>
+          </div>
+        </div>
+
+        <!-- Part選択フィルター -->
+        <div class="flex items-center space-x-2 pt-2 border-t border-slate-100">
+          <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Part:</span>
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="filterExamPart('ALL')" id="part-btn-ALL" class="exam-part-btn bg-slate-800 text-white px-3 py-1 rounded-md text-xs font-medium transition">すべて</button>
+            <button onclick="filterExamPart('Part 5')" id="part-btn-Part 5" class="exam-part-btn bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 px-3 py-1 rounded-md text-xs font-medium transition">Part 5</button>
+            <button onclick="filterExamPart('Part 6')" id="part-btn-Part 6" class="exam-part-btn bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 px-3 py-1 rounded-md text-xs font-medium transition">Part 6</button>
+            <button onclick="filterExamPart('Part 7')" id="part-btn-Part 7" class="exam-part-btn bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 px-3 py-1 rounded-md text-xs font-medium transition">Part 7</button>
+          </div>
+        </div>
+              <!-- 状態フィルター -->
+        <div class="flex items-center space-x-2 pt-2 border-t border-slate-100">
+          <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Status:</span>
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="filterExamStatus('new')" id="status-btn-new" class="exam-status-btn bg-emerald-600 text-white shadow-sm px-3 py-1 rounded-md text-xs font-medium transition">未実施</button>
+            <button onclick="filterExamStatus('done')" id="status-btn-done" class="exam-status-btn bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 px-3 py-1 rounded-md text-xs font-medium transition">やった問題</button>
+            <button onclick="filterExamStatus('wrong')" id="status-btn-wrong" class="exam-status-btn bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 px-3 py-1 rounded-md text-xs font-medium transition">間違えた問題</button>
+            <button onclick="filterExamStatus('saved')" id="status-btn-saved" class="exam-status-btn bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 px-3 py-1 rounded-md text-xs font-medium transition">保存済み</button>
+            <button onclick="filterExamStatus('ALL')" id="status-btn-ALL" class="exam-status-btn bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 px-3 py-1 rounded-md text-xs font-medium transition">すべて</button>
+          </div>
+        </div>
+</div>
+
+      <div id="container-exam" class="space-y-4">⏳ 問題データを読み込み中...</div>
+    </section>
+
+    <!-- 3. 単語・熟語カード学習セクション -->
+    <section id="sec-flashcard" class="tab-content hidden">
+      <div id="flashcard-section" class="card-container">
+        <h2 class="text-lg font-bold text-slate-800 mb-4">🎴 単語・熟語カード学習</h2>
+        
+        <!-- フィルター ＆ モード切替コントロール -->
+        <div class="card-controls">
+          <select id="card-mode-select" onchange="changeCardMode()">
+            <option value="en-to-ja">🔤 英語 ➔ 日本語</option>
+            <option value="ja-to-en">🇯🇵 日本語 ➔ 英語</option>
+          </select>
+
+          <select id="card-type-filter" onchange="filterFlashcards()">
+            <option value="all">すべて</option>
+            <option value="hard_only">🔥 難しい（優先）のみ</option>
+            <option value="単語">単語のみ</option>
+            <option value="熟語">熟語のみ</option>
+          </select>
+
+          <button onclick="shuffleFlashcards()" class="btn-secondary">🔀 シャッフル</button>
+        </div>
+
+        <!-- リセットボタン -->
+        <div class="flex justify-end mb-2">
+          <button onclick="resetCardProgress()" class="text-xs text-slate-500 underline hover:text-slate-800">
+            🔄 習得済み（簡単）をリセット
+          </button>
+        </div>
+
+        <!-- フラッシュカード本体 -->
+        <div id="flashcard" class="flashcard" onclick="flipCard()">
+          <div class="flashcard-inner" id="flashcard-inner">
+            <!-- 表面 -->
+            <div class="flashcard-front">
+              <span id="card-badge" class="badge">単語</span>
+              <h3 id="card-front-text">Word</h3>
+              <p class="hint-text">（タップして答えと解説を表示）</p>
+            </div>
+            <!-- 裏面 -->
+            <div class="flashcard-back">
+              <h3 id="card-back-main">意味 / 英語</h3>
+              
+              <div class="card-detail-box">
+                <p id="card-point" class="card-point"></p>
+                <div class="card-source-box">
+                  <strong>【実践例文・使い方】</strong>
+                  <p id="card-source" class="card-source"></p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 理解度判定ボタン -->
+        <div class="flex justify-between gap-2 mb-4">
+          <button onclick="markCardStatus('easy')" class="flex-1 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-bold text-xs shadow-sm transition">
+            😊 簡単<br><span class="font-normal text-[10px] opacity-80">（復習から除外）</span>
+          </button>
+          <button onclick="markCardStatus('normal')" class="flex-1 py-2 bg-slate-600 hover:bg-slate-700 text-white rounded-lg font-bold text-xs shadow-sm transition">
+            😐 普通<br><span class="font-normal text-[10px] opacity-80">（周回復習）</span>
+          </button>
+          <button onclick="markCardStatus('hard')" class="flex-1 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-bold text-xs shadow-sm transition">
+            🔥 難しい<br><span class="font-normal text-[10px] opacity-80">（毎回事前表示）</span>
+          </button>
+        </div>
+
+        <!-- ページネーションコントロール -->
+        <div class="card-navigation">
+          <button onclick="prevCard()" class="btn-nav">◀ 前へ</button>
+          <span id="card-counter">0 / 0</span>
+          <button onclick="nextCard()" class="btn-nav">次へ ▶</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 単語帳 -->
+    <section id="sec-vocab" class="tab-content hidden">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-4">
+        <h2 class="text-md font-bold text-slate-800">📖 登録単語一覧</h2>
+      </div>
+      <div id="container-vocab" class="space-y-3">⏳ 単語データを読み込み中...</div>
+    </section>
+
+    <!-- 5. 熟語帳 -->
+    <section id="sec-idiom" class="tab-content hidden">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-4">
+        <h2 class="text-md font-bold text-slate-800">🧩 登録熟語一覧</h2>
+      </div>
+      <div id="container-idiom" class="space-y-3">⏳ 熟語データを読み込み中...</div>
+    </section>
+
+    <!-- 6. 基礎文法書 -->
+    <section id="sec-grammarBook" class="tab-content hidden">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-md font-bold text-slate-800">📘 TOEIC基礎文法データベース</h2>
+          <span id="grammarBookCount" class="text-xs text-slate-500"></span>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <input id="grammarSearch" type="search" placeholder="🔍 キーワードで検索（例：分詞構文、unless、受動態）"
+            class="flex-1 min-w-[200px] border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300"
+            oninput="onGrammarSearchInput()">
+          <button type="button" onclick="toggleAllGrammarChapters(true)" class="px-3 py-2 text-xs rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100">すべて開く</button>
+          <button type="button" onclick="toggleAllGrammarChapters(false)" class="px-3 py-2 text-xs rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100">すべて閉じる</button>
+        </div>
+      </div>
+      <div id="container-grammarBook" class="space-y-3">⏳ 文法データを読み込み中...</div>
+    </section>
+
+    <!-- 7. 解析ノート履歴 -->
+    <section id="sec-customList" class="tab-content hidden">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-4">
+        <h2 class="text-md font-bold text-slate-800">📑 コピペ構文解析ノート履歴</h2>
+      </div>
+      <div id="container-customList" class="space-y-3">⏳ 履歴データを読み込み中...</div>
+    </section>
+
+  </main>
+
+  <script>
+    let globalData = {
+      exampleQuestions: [],
+      vocabularies: [],
+      idioms: [],
+      grammarBook: [],
+      customAnalysis: []
+    };
+
+    let currentExamLevel = '上級';
+    let currentExamPart = 'ALL';
+    let currentExamStatus = 'new';
+    let examSession = {};
+    let currentExamGroups = [];
+
+    // --- ログイン（生徒ごとのトークン） ---
+    const TOKEN_KEY = 'kei_space_token';
+    const OLD_CARD_KEY = 'kei_flashcard_status'; // 以前のブラウザ保存の進み具合
+    let memoryStore = {};
+    let sessionToken = storeGet(TOKEN_KEY);
+    let currentProfile = null;
+
+    function storeGet(key) {
+      try { return localStorage.getItem(key) || ''; } catch (e) { return memoryStore[key] || ''; }
+    }
+    function storeSet(key, value) {
+      try { localStorage.setItem(key, value); } catch (e) { memoryStore[key] = value; }
+    }
+    function storeRemove(key) {
+      try { localStorage.removeItem(key); } catch (e) { delete memoryStore[key]; }
+    }
+
+    // 単語カード用ステート（進み具合はサーバーに生徒ごとに保存）
+    var flashcardState = {
+      allVocabList: [],
+      currentCards: [],
+      currentIndex: 0,
+      cardMode: "en-to-ja",
+      statusMap: {}
+    };
+
+    // --- 安全に表示するための関数 ---
+    function escapeHtml(value) {
+      return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function safeMarkdown(md) {
+      const text = String(md == null ? '' : md);
+      if (window.DOMPurify && window.marked) {
+        return DOMPurify.sanitize(marked.parse(text));
+      }
+      if (window.marked) {
+        return marked.parse(escapeHtml(text));
+      }
+      return '<p style="white-space:pre-wrap">' + escapeHtml(text) + '</p>';
+    }
+
+    function cleanServerMessage(msg) {
+      return String(msg || '')
+        .replace(/^(Error|Exception|エラー)\s*:\s*/i, '')
+        .replace(/AUTH_REQUIRED:/g, '')
+        .replace(/LIMIT_REACHED:/g, '');
+    }
+
+
+    // --- ブラウザ直結API（NIKKI式：GISログイン＋fetch） ---
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzSSata4Ut2jAKZAg01zNxD6k0soZKCPAEfKGtZBusHcD5rGNmcs53nebQjGfe9A0A_jw/exec';
+    const GOOGLE_CLIENT_ID = '670599458027-qq0fjsutqjq8q7dens333ui4ejkfdlv9.apps.googleusercontent.com';
+    let googleIdToken = '';
+    let gisInitialized = false;
+
+    function apiPost(action, args) {
+      return fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: action, args: args || [] }) })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          if (!data || !data.ok) throw new Error((data && data.error) || '通信エラーが発生しました。');
+          return data.result;
+        });
+    }
+
+    function renderGisButton() {
+      const box = document.getElementById('gis-button');
+      if (!box) return;
+      if (window.google && google.accounts && google.accounts.id) {
+        if (!gisInitialized) {
+          google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onGoogleCredential });
+          gisInitialized = true;
+        }
+        box.innerHTML = '';
+        google.accounts.id.renderButton(box, { theme: 'outline', size: 'large', text: 'signin_with', locale: 'ja', width: 280 });
+        const loading = document.getElementById('gis-loading');
+        if (loading) loading.classList.add('hidden');
+      } else {
+        setTimeout(renderGisButton, 300);
+      }
+    }
+
+    function onGoogleCredential(resp) {
+      if (!resp || !resp.credential) return;
+      googleIdToken = resp.credential;
+      bootstrapGoogle();
+    }
+
+    // サーバー呼び出し（毎回トークンを付けて送る）
+    function callServer(fnName, args, onSuccess, onFailure) {
+      apiPost(fnName, [sessionToken].concat(args || []))
+        .then(function(result) { if (onSuccess) onSuccess(result); })
+        .catch(function(err) {
+          const raw = (err && err.message) ? err.message : String(err);
+          if (raw.indexOf('AUTH_REQUIRED') !== -1) {
+            handleAuthExpired(cleanServerMessage(raw));
+            return;
+          }
+          const e = new Error(cleanServerMessage(raw));
+          e.isLimit = raw.indexOf('LIMIT_REACHED') !== -1;
+          if (onFailure) onFailure(e);
+          else console.error(fnName + ' エラー:', e.message);
+        });
+    }
+
+    function showLogin(message) {
+      showGate('start', message || '');
+    }
+
+    function hideLogin() {
+      document.getElementById('login-screen').classList.add('hidden');
+    }
+
+    // --- Googleログインの入口画面（状態ごとに表示を切り替える） ---
+    function showGate(state, message) {
+      document.getElementById('login-screen').classList.remove('hidden');
+      ['gate-loading', 'gate-register', 'gate-pending', 'gate-start'].forEach(function(id) {
+        document.getElementById(id).classList.add('hidden');
+      });
+      const errEl = document.getElementById('login-error');
+      if (message) {
+        errEl.textContent = message;
+        errEl.classList.remove('hidden');
+      } else {
+        errEl.textContent = '';
+        errEl.classList.add('hidden');
+      }
+      if (state) {
+        const el = document.getElementById('gate-' + state);
+        if (el) el.classList.remove('hidden');
+        if (state === 'start') renderGisButton();
+      }
+    }
+
+    // --- Googleログイン（入口アプリ側で本人のメールを取得し、本体APIに照会する） ---
+    function bootstrapGoogle() {
+      if (!googleIdToken) { showGate('start', ''); return; }
+      showGate('loading', '');
+      apiPost('googleLogin', [googleIdToken])
+        .then(function(res) {
+          if (!res) { showGate('start', 'ログイン状態を確認できませんでした。'); return; }
+          if (res.status === 'ok') {
+            sessionToken = res.token;
+            storeSet(TOKEN_KEY, sessionToken);
+            applyProfile(res.profile);
+            hideLogin();
+            loadData();
+          } else if (res.status === 'pending') {
+            document.getElementById('gate-pending-email').textContent = res.email || '';
+            showGate('pending', '');
+          } else if (res.status === 'unregistered') {
+            document.getElementById('gate-email').textContent = res.email || '';
+            showGate('register', '');
+          } else {
+            showGate('start', 'Googleアカウントのメールアドレスが取得できませんでした。もう一度ログインしてください。');
+          }
+        })
+        .catch(function(err) {
+          googleIdToken = '';
+          showGate('start', cleanServerMessage(err && err.message ? err.message : err));
+        });
+    }
+
+    function submitGoogleRegister(ev) {
+      if (ev) ev.preventDefault();
+      const name = document.getElementById('gate-name').value.trim();
+      const errEl = document.getElementById('gate-register-error');
+      if (!name) {
+        errEl.textContent = 'お名前を入力してください。';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      errEl.classList.add('hidden');
+      const btn = document.getElementById('gate-register-btn');
+      btn.disabled = true;
+      btn.textContent = '送信中...';
+      apiPost('googleRegisterToken', [googleIdToken, name])
+        .then(function(res) {
+          btn.disabled = false;
+          btn.textContent = '登録を申請する';
+          if (res && res.status === 'ok') { bootstrapGoogle(); return; }
+          document.getElementById('gate-pending-email').textContent = (res && res.email) || '';
+          showGate('pending', '');
+        })
+        .catch(function(err) {
+          btn.disabled = false;
+          btn.textContent = '登録を申請する';
+          errEl.textContent = cleanServerMessage(err && err.message ? err.message : err);
+          errEl.classList.remove('hidden');
+        });
+    }
+
+    // --- 管理者用：承認待ちリスト ---
+    function loadPendingStudents() {
+      if (!currentProfile || !currentProfile.isAdmin || !sessionToken) return;
+      callServer('listPendingStudents', [], function(list) {
+        const panel = document.getElementById('admin-panel');
+        const box = document.getElementById('admin-pending-list');
+        if (!list || !list.length) { panel.classList.add('hidden'); return; }
+        panel.classList.remove('hidden');
+        box.innerHTML = list.map(function(s) {
+          return '<div class="flex items-center justify-between bg-white border border-amber-200 rounded-lg px-3 py-2">' +
+            '<span class="min-w-0"><span class="font-bold">' + escapeHtml(s.name) + '</span> <span class="text-xs text-slate-500 break-all">' + escapeHtml(s.email || '') + '</span></span>' +
+            '<span class="flex space-x-2 shrink-0 ml-2">' +
+            '<button onclick="approveStudentUi(\'' + escapeHtml(s.id) + '\')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-1.5 rounded">承認</button>' +
+            '<button onclick="rejectStudentUi(\'' + escapeHtml(s.id) + '\')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded">却下</button>' +
+            '</span></div>';
+        }).join('');
+      }, function() {});
+    }
+
+    function approveStudentUi(id) {
+      callServer('approveStudent', [id], function() { loadPendingStudents(); }, function(e) { alert(e.message); });
+    }
+
+    function rejectStudentUi(id) {
+      if (!confirm('この登録申請を却下（削除）しますか？')) return;
+      callServer('rejectStudent', [id], function() { loadPendingStudents(); }, function(e) { alert(e.message); });
+    }
+
+    function logout() {
+      if (!confirm('ログアウトしますか？')) return;
+      const oldToken = sessionToken;
+      if (oldToken) {
+        apiPost('logout', [oldToken]).catch(function() {});
+      }
+      googleIdToken = '';
+      if (window.google && google.accounts && google.accounts.id) {
+        google.accounts.id.disableAutoSelect();
+      }
+      clearSession();
+      showLogin('');
+    }
+
+    function clearSession() {
+      sessionToken = '';
+      storeRemove(TOKEN_KEY);
+      currentProfile = null;
+      applyProfile(null);
+      globalData = { exampleQuestions: [], vocabularies: [], idioms: [], grammarBook: [], customAnalysis: [] };
+      examSession = {};
+      flashcardState.statusMap = {};
+      document.getElementById('analysisResultCard').classList.add('hidden');
+      document.getElementById('analysisOutput').innerHTML = '';
+      document.getElementById('customInput').value = '';
+      document.getElementById('charCount').textContent = '0 文字';
+      applyExamFilter();
+      renderVocabList('container-vocab', []);
+      renderVocabList('container-idiom', []);
+      renderGrammarBook([]);
+      renderCustomAnalysis([]);
+      initFlashcards([], []);
+    }
+
+    function handleAuthExpired(message) {
+      clearSession();
+      googleIdToken = '';
+      showGate('start', message || 'ログインの有効期限が切れました。もう一度ログインしてください。');
+    }
+
+    function applyProfile(profile) {
+      currentProfile = profile || null;
+      const nameEl = document.getElementById('user-name');
+      const usageEl = document.getElementById('ai-usage-text');
+      if (!profile) {
+        nameEl.textContent = '';
+        usageEl.textContent = '';
+        const panel = document.getElementById('admin-panel');
+        if (panel) panel.classList.add('hidden');
+        return;
+      }
+      nameEl.textContent = profile.name + ' さん';
+      if (profile.dailyLimit < 0) {
+        usageEl.textContent = '今日のAI解析: ' + profile.usedToday + '回（上限なし）';
+      } else {
+        const left = Math.max(0, profile.dailyLimit - profile.usedToday);
+        usageEl.textContent = '今日のAI解析: あと' + left + '回（' + profile.usedToday + ' / ' + profile.dailyLimit + '）';
+      }
+      if (profile.isAdmin) loadPendingStudents();
+    }
+
+    // 初期起動
+    document.addEventListener("DOMContentLoaded", function() {
+      if (sessionToken) {
+        loadData();
+      } else {
+        showGate('start', '');
+      }
+
+      const customInput = document.getElementById('customInput');
+      if (customInput) {
+        customInput.addEventListener('input', function() {
+          document.getElementById('charCount').textContent = this.value.length + " 文字";
+        });
+      }
+    });
+
+    // タブ切り替え
+    function switchTab(tabKey) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(el => {
+        el.classList.remove('bg-blue-50', 'text-blue-700', 'font-semibold');
+        el.classList.add('text-slate-600');
+      });
+
+      const sec = document.getElementById('sec-' + tabKey);
+      const btn = document.getElementById('tab-' + tabKey);
+      if (sec) sec.classList.remove('hidden');
+      if (btn) {
+        btn.classList.add('bg-blue-50', 'text-blue-700', 'font-semibold');
+        btn.classList.remove('text-slate-600');
+      }
+    }
+
+    // アプリ起動時のデータ読み込み処理
+    function loadData() {
+      if (!sessionToken) {
+        showLogin('');
+        return;
+      }
+      callServer('getSpreadsheetData', [], onDataLoaded, onDataError);
+    }
+
+    function onDataLoaded(data) {
+      if (!data) {
+        console.error("データの取得に失敗しました。");
+        return;
+      }
+
+      globalData = data;
+      applyProfile(data.profile);
+      flashcardState.statusMap = data.cardStatus || {};
+      migrateOldCardStatus();
+
+      // 既存データの描画
+      if (typeof applyExamFilter === 'function') applyExamFilter();
+      if (typeof renderVocabList === 'function') renderVocabList('container-vocab', data.vocabularies);
+      if (typeof renderVocabList === 'function') renderVocabList('container-idiom', data.idioms);
+      if (typeof renderGrammarBook === 'function') renderGrammarBook(data.grammarBook);
+      if (typeof renderCustomAnalysis === 'function') renderCustomAnalysis(data.customAnalysis);
+
+      // 単語カードの初期化
+      initFlashcards(data.vocabularies, data.idioms);
+    }
+
+    // 以前ブラウザだけに保存していた単語カードの進み具合を、初回だけサーバーへ移す
+    function migrateOldCardStatus() {
+      const raw = storeGet(OLD_CARD_KEY);
+      if (!raw) return;
+      let oldMap = {};
+      try { oldMap = JSON.parse(raw) || {}; } catch (e) { storeRemove(OLD_CARD_KEY); return; }
+      if (Object.keys(flashcardState.statusMap).length > 0 || Object.keys(oldMap).length === 0) {
+        storeRemove(OLD_CARD_KEY);
+        return;
+      }
+      flashcardState.statusMap = Object.assign({}, oldMap);
+      callServer('saveCardStatusBulk', [oldMap], function() {
+        storeRemove(OLD_CARD_KEY);
+      });
+    }
+
+    function onDataError(err) {
+      console.error("データ読み込みエラー:", err);
+      alert("データの読み込み中にエラーが発生しました。" + (err && err.message ? "\n" + err.message : ""));
+    }
+
+    // 英文構文解析実行
+    function executeAnalysis() {
+      const text = document.getElementById('customInput').value;
+      if (!text.trim()) {
+        alert('英文を入力してください。');
+        return;
+      }
+
+      const btn = document.getElementById('analyzeBtn');
+      btn.disabled = true;
+      btn.innerHTML = `<span>解析中...</span>`;
+
+      callServer('analyzeCustomText', [text], function(result) {
+          btn.disabled = false;
+          btn.innerHTML = `<span>解析を実行する</span>`;
+
+          const resultCard = document.getElementById('analysisResultCard');
+          const output = document.getElementById('analysisOutput');
+          resultCard.classList.remove('hidden');
+          output.innerHTML = safeMarkdown(result && result.markdown);
+          if (result && result.profile) applyProfile(result.profile);
+
+          loadData(); // 最新状態に更新
+        }, function(err) {
+          btn.disabled = false;
+          btn.innerHTML = `<span>解析を実行する</span>`;
+          if (err.isLimit) {
+            alert(err.message);
+          } else {
+            alert('解析中にエラーが発生しました: ' + err.message);
+          }
+        });
+    }
+
+    // レベル絞り込み実行
+    function filterExamLevel(level) {
+      currentExamLevel = level;
+      
+      document.querySelectorAll('.exam-level-btn').forEach(btn => {
+        btn.classList.remove('bg-blue-600', 'text-white', 'shadow-sm');
+        btn.classList.add('bg-slate-100', 'text-slate-600');
+      });
+      const activeBtn = document.getElementById('level-btn-' + level);
+      if (activeBtn) {
+        activeBtn.classList.remove('bg-slate-100', 'text-slate-600');
+        activeBtn.classList.add('bg-blue-600', 'text-white', 'shadow-sm');
+      }
+
+      applyExamFilter();
+    }
+
+    // パート絞り込み実行
+    function filterExamPart(partName) {
+      currentExamPart = partName;
+
+      document.querySelectorAll('.exam-part-btn').forEach(btn => {
+        btn.classList.remove('bg-slate-800', 'text-white');
+        btn.classList.add('bg-white', 'border', 'border-slate-300', 'text-slate-700');
+      });
+      const activeBtn = document.getElementById('part-btn-' + partName);
+      if (activeBtn) {
+        activeBtn.classList.remove('bg-white', 'border', 'border-slate-300', 'text-slate-700');
+        activeBtn.classList.add('bg-slate-800', 'text-white');
+      }
+
+      applyExamFilter();
+    }
+
+    // 状態絞り込み実行
+    function filterExamStatus(status) {
+      currentExamStatus = status;
+      document.querySelectorAll('.exam-status-btn').forEach(btn => {
+        btn.classList.remove('bg-emerald-600', 'text-white', 'shadow-sm');
+        btn.classList.add('bg-white', 'border', 'border-slate-300', 'text-slate-700');
+      });
+      const activeBtn = document.getElementById('status-btn-' + status);
+      if (activeBtn) {
+        activeBtn.classList.remove('bg-white', 'border', 'border-slate-300', 'text-slate-700');
+        activeBtn.classList.add('bg-emerald-600', 'text-white', 'shadow-sm');
+      }
+      applyExamFilter();
+    }
+
+    // 問題の状態（サーバー保存分＋この画面で回答した分を合成）
+    function examStatusOf(key) {
+      const base = (globalData.examStatus && globalData.examStatus[key]) || {};
+      const st = { done: !!base.done, wrong: !!base.wrong, saved: !!base.saved, chosen: base.chosen || '' };
+      const ses = examSession[key];
+      if (ses) { st.done = true; st.wrong = !ses.correct; st.chosen = ses.chosen; }
+      return st;
+    }
+
+    // 正解の選択肢インデックス（答えが "B" 形式でも選択肢の文そのものでも対応）
+    function examAnswerIndex(q) {
+      const a = String(q.answer || '').trim();
+      if (!a || a === '未設定') return -1;
+      const m = a.match(/^\(?([A-Da-d])\)?[.．、:：]?\s*$/);
+      if (m) return m[1].toUpperCase().charCodeAt(0) - 65;
+      const m2 = a.match(/^\(?([A-Da-d])\)?[.．、:：]/);
+      if (m2) return m2[1].toUpperCase().charCodeAt(0) - 65;
+      const opts = q.options || [];
+      for (let i = 0; i < opts.length; i++) {
+        if (String(opts[i]).trim() === a) return i;
+      }
+      return -1;
+    }
+
+    // レベル・パート・状態でフィルタリング
+    function applyExamFilter() {
+      let list = globalData.exampleQuestions || [];
+
+      if (currentExamLevel) {
+        list = list.filter(g => {
+          const itemLevel = g.level ? g.level.trim() : '上級';
+          return itemLevel === currentExamLevel;
+        });
+      }
+
+      if (currentExamPart !== 'ALL') {
+        list = list.filter(g => g.part && g.part.includes(currentExamPart));
+      }
+
+      if (currentExamStatus !== 'ALL') {
+        list = list.map(g => {
+          const qs = (g.questions || []).filter(q => {
+            const st = examStatusOf(q.key);
+            if (currentExamStatus === 'new') return !st.done;
+            if (currentExamStatus === 'done') return st.done;
+            if (currentExamStatus === 'wrong') return st.wrong;
+            if (currentExamStatus === 'saved') return st.saved;
+            return true;
+          });
+          return Object.assign({}, g, { questions: qs });
+        }).filter(g => g.questions.length > 0);
+      }
+
+      currentExamGroups = list;
+      renderExamQuestions(list);
+    }
+
+    // TOEIC問題描画
+    function renderExamQuestions(groups) {
+      const container = document.getElementById('container-exam');
+      if (!groups || groups.length === 0) {
+        const statusLabel = { new: '未実施', done: 'やった問題', wrong: '間違えた問題', saved: '保存済み', ALL: '' }[currentExamStatus] || '';
+        container.innerHTML = `<div class="p-6 bg-white rounded-xl border border-slate-200 text-center text-slate-500 text-sm">
+          <p class="font-bold mb-1">該当する問題が見つかりません</p>
+          <p class="text-xs text-slate-400">${statusLabel ? '「' + escapeHtml(statusLabel) + '」の' : ''}問題はまだありません（レベル：${escapeHtml(currentExamLevel)}／パート：${escapeHtml(currentExamPart)}）。</p>
+        </div>`;
+        return;
+      }
+
+      let html = '';
+      groups.forEach((g, gIdx) => {
+        const itemLevel = g.level ? g.level.trim() : '上級';
+        html += `<div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">`;
+        html += `<div class="flex items-center space-x-2">`;
+        html += `<span class="bg-indigo-100 text-indigo-800 font-bold text-xs px-2.5 py-1 rounded">${escapeHtml(g.part)}</span>`;
+        html += `<span class="bg-blue-50 text-blue-700 border border-blue-200 font-bold text-xs px-2.5 py-1 rounded">${escapeHtml(itemLevel)}</span>`;
+        html += `</div>`;
+
+        if (g.passage) {
+          html += `<div class="bg-slate-50 p-3.5 rounded-lg border border-slate-200 text-sm font-mono text-slate-800 whitespace-pre-wrap">${escapeHtml(g.passage)}</div>`;
+        }
+
+        g.questions.forEach((q, qIdx) => {
+          const key = String(q.key || '');
+          const st = examStatusOf(key);
+          const ansIdx = examAnswerIndex(q);
+          html += `<div class="pt-2 border-t border-slate-100">`;
+          html += `<div class="flex items-start justify-between gap-2">`;
+          html += `<p class="font-semibold text-sm text-slate-800 mb-2">Q${qIdx + 1}. ${escapeHtml(q.question)}</p>`;
+          html += `<button onclick="toggleExamSaved('${key}')" title="保存済みに入れる" class="flex-none text-xl leading-none px-1 ${st.saved ? 'text-amber-500' : 'text-slate-300'}">${st.saved ? '★' : '☆'}</button>`;
+          html += `</div>`;
+
+          if (q.options && q.options.length > 0) {
+            html += `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">`;
+            q.options.forEach((opt, oIdx) => {
+              const label = String.fromCharCode(65 + oIdx);
+              let cls = 'bg-slate-50 hover:bg-blue-50 border-slate-200 text-slate-700';
+              if (st.done) {
+                if (oIdx === ansIdx) cls = 'bg-green-50 border-green-400 text-green-800 font-bold';
+                else if (st.chosen === label) cls = 'bg-red-50 border-red-400 text-red-700';
+                else cls = 'bg-slate-50 border-slate-200 text-slate-400';
+              }
+              html += `<button onclick="answerExamQuestion('${key}', ${oIdx})" class="text-left text-xs p-2.5 border rounded-lg transition ${cls}">${label}. ${escapeHtml(opt)}</button>`;
+            });
+            html += `</div>`;
+          }
+
+          if (st.done) {
+            const ses = examSession[key];
+            let correct = null;
+            if (ses) correct = ses.correct;
+            else if (ansIdx >= 0 && st.chosen) correct = (st.chosen === String.fromCharCode(65 + ansIdx));
+            if (correct === null) {
+              html += `<div class="text-xs bg-slate-50 rounded-lg p-3 border border-slate-200">`;
+              html += `<p class="font-bold text-slate-600 mb-1">回答済み（正解：${escapeHtml(q.answer)}）</p>`;
+            } else if (correct) {
+              html += `<div class="text-xs bg-green-50 rounded-lg p-3 border border-green-200">`;
+              html += `<p class="font-bold text-green-700 mb-1">○ 正解！</p>`;
+            } else {
+              html += `<div class="text-xs bg-red-50 rounded-lg p-3 border border-red-200">`;
+              html += `<p class="font-bold text-red-600 mb-1">× 不正解（正解：${escapeHtml(q.answer)}）</p>`;
+            }
+            html += `<p class="text-slate-700"><strong class="text-indigo-900">【解説】:</strong> ${escapeHtml(q.explanation)}</p>`;
+            html += `<p class="text-slate-400 mt-1">もう一度解くときは、上の選択肢を押してください。</p>`;
+            html += `</div>`;
+          } else {
+            html += `<details class="text-xs bg-indigo-50/50 rounded-lg p-3 border border-indigo-100">`;
+            html += `<summary class="font-bold text-indigo-700 cursor-pointer">正解と解説を見る</summary>`;
+            html += `<div class="mt-2 space-y-1 text-slate-700">`;
+            html += `<p><strong class="text-indigo-900">【正解】:</strong> ${escapeHtml(q.answer)}</p>`;
+            html += `<p><strong class="text-indigo-900">【解説】:</strong> ${escapeHtml(q.explanation)}</p>`;
+            html += `</div></details>`;
+          }
+          html += `</div>`;
+        });
+
+        html += `</div>`;
+      });
+      container.innerHTML = html;
+    }
+
+    // 選択肢を押して回答（その場で採点し、結果をサーバーへ保存）
+    function answerExamQuestion(key, oIdx) {
+      let target = null;
+      (globalData.exampleQuestions || []).forEach(g => (g.questions || []).forEach(q => { if (String(q.key) === String(key)) target = q; }));
+      if (!target) return;
+      const ansIdx = examAnswerIndex(target);
+      const chosen = String.fromCharCode(65 + oIdx);
+      const correct = ansIdx >= 0 ? (oIdx === ansIdx) : (chosen === String(target.answer || '').trim().toUpperCase());
+      examSession[key] = { chosen: chosen, correct: correct };
+      if (!globalData.examStatus) globalData.examStatus = {};
+      globalData.examStatus[key] = Object.assign({}, globalData.examStatus[key] || {}, { done: true, wrong: !correct, chosen: chosen });
+      callServer('setExamAnswer', [key, correct, chosen], function() {}, function(e) { console.error('回答の保存に失敗:', e.message); });
+      renderExamQuestions(currentExamGroups);
+    }
+
+    // 保存済みのオン・オフ
+    function toggleExamSaved(key) {
+      const st = examStatusOf(key);
+      const next = !st.saved;
+      if (!globalData.examStatus) globalData.examStatus = {};
+      globalData.examStatus[key] = Object.assign({}, globalData.examStatus[key] || {}, { saved: next });
+      callServer('setExamSaved', [key, next], function() {}, function(e) { console.error('保存に失敗:', e.message); });
+      renderExamQuestions(currentExamGroups);
+    }
+
+    // 単語/熟語描画
+    function renderVocabList(containerId, list) {
+      const container = document.getElementById(containerId);
+      if (!list || list.length === 0) {
+        container.innerHTML = `<div class="p-4 bg-white rounded-lg border text-center text-slate-500 text-sm">データがまだありません。</div>`;
+        return;
+      }
+
+      let html = '';
+      list.forEach(item => {
+        html += `<div class="bg-white rounded-lg border border-slate-200 p-4 shadow-sm hover:border-blue-300 transition">`;
+        html += `<div class="flex justify-between items-start mb-1">`;
+        html += `<h3 class="text-base font-bold text-blue-900">${escapeHtml(item.word)}</h3>`;
+        html += `<span class="text-[10px] bg-slate-100 text-slate-500 px-2 py-0.5 rounded">${escapeHtml(item.date)}</span>`;
+        html += `</div>`;
+        html += `<p class="text-sm font-medium text-slate-800 mb-1">意味: ${escapeHtml(item.meaning)}</p>`;
+        if (item.point) {
+          html += `<p class="text-xs text-indigo-600 bg-indigo-50/60 px-2 py-1 rounded border border-indigo-100 mb-1">💡 ${escapeHtml(item.point)}</p>`;
+        }
+        if (item.sourceText) {
+          html += `<p class="text-xs text-slate-500 line-clamp-1 italic">原文書: ${escapeHtml(item.sourceText)}</p>`;
+        }
+        html += `</div>`;
+      });
+      container.innerHTML = html;
+    }
+
+    // 基礎文法書描画（章ごとにまとめて表示・検索つき）
+    let grammarBookItems = [];
+    let grammarSearchTimer = null;
+
+    function grammarPlainText(md) {
+      return String(md || '')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/[*`#>_|]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .toLowerCase();
+    }
+
+    function grammarChapterNumber(category) {
+      const m = String(category || '').match(/^第(\d+)章/);
+      return m ? Number(m[1]) : null;
+    }
+
+    function groupGrammarItems(list) {
+      const groups = [];
+      const map = {};
+      list.forEach((item) => {
+        const key = String(item.category || '一般');
+        if (!map[key]) {
+          map[key] = { category: key, num: grammarChapterNumber(key), order: groups.length, items: [] };
+          groups.push(map[key]);
+        }
+        map[key].items.push(item);
+      });
+      // 「第N章」の章は番号順に先頭へ、それ以外（旧版など）は元の順番でその後ろへ
+      groups.sort((a, b) => {
+        if (a.num !== null && b.num !== null) return a.num - b.num;
+        if (a.num !== null) return -1;
+        if (b.num !== null) return 1;
+        return a.order - b.order;
+      });
+      return groups;
+    }
+
+    function highlightGrammarText(text, query) {
+      const raw = String(text == null ? '' : text);
+      if (!query) return escapeHtml(raw);
+      const re = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+      let out = '', last = 0, m;
+      while ((m = re.exec(raw)) !== null) {
+        if (!m[0]) { re.lastIndex++; continue; }
+        out += escapeHtml(raw.slice(last, m.index)) + '<mark class="gb-hit">' + escapeHtml(m[0]) + '</mark>';
+        last = m.index + m[0].length;
+      }
+      return out + escapeHtml(raw.slice(last));
+    }
+
+    function renderGrammarBook(list) {
+      grammarBookItems = (list || []).map((item, idx) => ({
+        idx: idx,
+        category: String(item.category || '一般'),
+        title: String(item.title || ''),
+        analysis: String(item.analysis || ''),
+        searchText: (String(item.category || '') + ' ' + String(item.title || '') + ' ' + grammarPlainText(item.analysis)).toLowerCase()
+      }));
+      const box = document.getElementById('grammarSearch');
+      drawGrammarBook(box ? box.value : '');
+    }
+
+    function drawGrammarBook(rawQuery) {
+      const container = document.getElementById('container-grammarBook');
+      const countEl = document.getElementById('grammarBookCount');
+      const query = String(rawQuery || '').trim();
+      const q = query.toLowerCase();
+
+      if (!grammarBookItems.length) {
+        if (countEl) countEl.textContent = '';
+        container.innerHTML = `<div class="p-4 bg-white rounded-lg border text-center text-slate-500 text-sm">データがありません。</div>`;
+        return;
+      }
+
+      const hits = q ? grammarBookItems.filter((it) => it.searchText.indexOf(q) !== -1) : grammarBookItems;
+      const groups = groupGrammarItems(hits);
+      if (countEl) {
+        const allGroups = groupGrammarItems(grammarBookItems).length;
+        countEl.textContent = q
+          ? `検索結果：${hits.length}項目（全${grammarBookItems.length}項目）`
+          : `全${allGroups}章・${grammarBookItems.length}項目`;
+      }
+
+      if (!hits.length) {
+        container.innerHTML = `<div class="p-4 bg-white rounded-lg border text-center text-slate-500 text-sm">「${escapeHtml(query)}」に一致する項目はありません。</div>`;
+        return;
+      }
+
+      let html = '';
+      groups.forEach((g) => {
+        const openAttr = q ? ' open' : '';
+        html += `<details class="grammar-chapter bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden"${openAttr}>`;
+        html += `<summary class="px-4 py-3 font-bold text-sm text-slate-800 cursor-pointer flex justify-between items-center bg-blue-50 hover:bg-blue-100 transition">`;
+        html += `<span>📗 ${highlightGrammarText(g.category, query)} <span class="ml-1 text-xs font-normal text-slate-500">（${g.items.length}項目）</span></span>`;
+        html += `<span class="chev text-xs text-slate-400 transition-transform">▼</span>`;
+        html += `</summary><div class="p-3 space-y-2 border-t border-slate-200">`;
+        g.items.forEach((item) => {
+          html += `<details class="grammar-item bg-white rounded-lg border border-slate-200 overflow-hidden" data-idx="${item.idx}">`;
+          html += `<summary class="p-3 font-bold text-sm text-slate-800 cursor-pointer flex justify-between items-center bg-slate-50 hover:bg-slate-100 transition">`;
+          html += `<span>${highlightGrammarText(item.title, query)}</span>`;
+          html += `<span class="chev text-xs text-slate-400 transition-transform ml-2">▼</span>`;
+          html += `</summary>`;
+          html += `<div class="grammar-body p-4 border-t border-slate-200 markdown-body text-xs text-slate-700 leading-relaxed" data-rendered="0"></div>`;
+          html += `</details>`;
+        });
+        html += `</div></details>`;
+      });
+      container.innerHTML = html;
+
+      // 中身は開いたときに表示（項目が多くても軽く動くように）
+      container.querySelectorAll('details.grammar-item').forEach((el) => {
+        el.addEventListener('toggle', () => {
+          if (!el.open) return;
+          const body = el.querySelector('.grammar-body');
+          if (body && body.getAttribute('data-rendered') !== '1') {
+            const item = grammarBookItems[Number(el.getAttribute('data-idx'))];
+            body.innerHTML = safeMarkdown(item ? item.analysis : '');
+            body.setAttribute('data-rendered', '1');
+          }
+        });
+      });
+    }
+
+    function onGrammarSearchInput() {
+      clearTimeout(grammarSearchTimer);
+      grammarSearchTimer = setTimeout(() => {
+        const box = document.getElementById('grammarSearch');
+        drawGrammarBook(box ? box.value : '');
+      }, 200);
+    }
+
+    function toggleAllGrammarChapters(open) {
+      document.querySelectorAll('#container-grammarBook details.grammar-chapter').forEach((el) => { el.open = !!open; });
+    }
+
+    // コピペ解析ノート履歴描画
+    function renderCustomAnalysis(list) {
+      const container = document.getElementById('container-customList');
+      if (!list || list.length === 0) {
+        container.innerHTML = `<div class="p-4 bg-white rounded-lg border text-center text-slate-500 text-sm">解析履歴はありません。</div>`;
+        return;
+      }
+
+      let html = '';
+      list.forEach(item => {
+        html += `<div class="bg-white rounded-lg border border-slate-200 shadow-sm p-4">`;
+        html += `<div class="flex justify-between items-center mb-2">`;
+        html += `<span class="text-xs font-bold text-slate-500">解析日時: ${escapeHtml(item.date)}</span>`;
+        html += `</div>`;
+        html += `<div class="bg-slate-50 p-2.5 rounded border border-slate-200 text-xs font-mono text-slate-700 mb-3 whitespace-pre-wrap">${escapeHtml(item.text)}</div>`;
+        html += `<details class="text-xs">`;
+        html += `<summary class="font-bold text-blue-600 cursor-pointer hover:underline">詳しい解析結果を表示</summary>`;
+        html += `<div class="mt-3 border-t pt-2 markdown-body text-slate-700">`;
+        html += safeMarkdown(item.analysis || '');
+        html += `</div></details></div>`;
+      });
+      container.innerHTML = html;
+    }
+
+    // --- 単語・熟語カード学習用ロジック ---
+
+    function initFlashcards(vocabularies, idioms) {
+      flashcardState.allVocabList = [
+        ...(vocabularies || []),
+        ...(idioms || [])
+      ];
+      filterFlashcards();
+    }
+
+    function flipCard() {
+      var card = document.getElementById('flashcard');
+      if (card) {
+        card.classList.toggle('flipped');
+      }
+    }
+
+    function changeCardMode() {
+      var select = document.getElementById('card-mode-select');
+      if (select) {
+        flashcardState.cardMode = select.value;
+        renderCard();
+      }
+    }
+
+    function filterFlashcards() {
+      var filterSelect = document.getElementById('card-type-filter');
+      var filterValue = filterSelect ? filterSelect.value : 'all';
+
+      // 1. 簡単（easy）を除外したリスト作成
+      var activeList = flashcardState.allVocabList.filter(function(item) {
+        var status = flashcardState.statusMap[item.word] || 'normal';
+        return status !== 'easy';
+      });
+
+      // 2. フィルタ条件に応じて絞り込み
+      if (filterValue === 'hard_only') {
+        flashcardState.currentCards = activeList.filter(function(item) {
+          return flashcardState.statusMap[item.word] === 'hard';
+        });
+      } else if (filterValue === '単語' || filterValue === '熟語') {
+        flashcardState.currentCards = activeList.filter(function(item) {
+          return item.type === filterValue;
+        });
+      } else {
+        // 「すべて」の場合: 「難しい（hard）」を先頭にソート
+        var hardItems = activeList.filter(function(item) {
+          return flashcardState.statusMap[item.word] === 'hard';
+        });
+        var normalItems = activeList.filter(function(item) {
+          return flashcardState.statusMap[item.word] !== 'hard';
+        });
+        flashcardState.currentCards = [...hardItems, ...normalItems];
+      }
+
+      flashcardState.currentIndex = 0;
+      renderCard();
+    }
+
+    function markCardStatus(status) {
+      if (!flashcardState.currentCards || flashcardState.currentCards.length === 0) return;
+
+      var currentItem = flashcardState.currentCards[flashcardState.currentIndex];
+      if (!currentItem || !currentItem.word) return;
+
+      // 生徒ごとにサーバー（CardStatusシート）へ保存
+      flashcardState.statusMap[currentItem.word] = status;
+      callServer('setCardStatus', [currentItem.word, status], null, function(err) {
+        console.warn('カードの保存に失敗しました:', err.message);
+      });
+
+      if (status === 'easy') {
+        flashcardState.currentCards.splice(flashcardState.currentIndex, 1);
+        if (flashcardState.currentIndex >= flashcardState.currentCards.length) {
+          flashcardState.currentIndex = 0;
+        }
+      } else {
+        flashcardState.currentIndex = (flashcardState.currentIndex + 1) % flashcardState.currentCards.length;
+      }
+
+      renderCard();
+    }
+
+    function resetCardProgress() {
+      if (confirm("「簡単」として除外したカードの進捗をリセットして最初から復習しますか？")) {
+        flashcardState.statusMap = {};
+        callServer('resetCardStatus', [], null, function(err) {
+          alert('リセットの保存に失敗しました: ' + err.message);
+        });
+        filterFlashcards();
+      }
+    }
+
+    function renderCard() {
+      var card = document.getElementById('flashcard');
+      if (card) card.classList.remove('flipped');
+
+      var frontEl = document.getElementById('card-front-text');
+      var backMainEl = document.getElementById('card-back-main');
+      var badgeEl = document.getElementById('card-badge');
+      var pointEl = document.getElementById('card-point');
+      var sourceEl = document.getElementById('card-source');
+      var counterEl = document.getElementById('card-counter');
+
+      if (!frontEl) return;
+
+      if (!flashcardState.currentCards || flashcardState.currentCards.length === 0) {
+        frontEl.innerText = "すべてのカードの復習が完了しました！🎉";
+        if (backMainEl) backMainEl.innerText = "";
+        if (pointEl) pointEl.innerText = "";
+        if (sourceEl) sourceEl.innerText = "";
+        if (counterEl) counterEl.innerText = "0 / 0";
+        return;
+      }
+
+      var item = flashcardState.currentCards[flashcardState.currentIndex];
+      var currentStatus = flashcardState.statusMap[item.word] || 'normal';
+
+      var statusTag = currentStatus === 'hard' ? " 🔥 難しい" : "";
+      if (badgeEl) badgeEl.innerText = (item.type || "単語") + statusTag;
+
+      if (flashcardState.cardMode === "en-to-ja") {
+        frontEl.innerText = item.word || "";
+        if (backMainEl) backMainEl.innerText = item.meaning || "意味未設定";
+      } else {
+        frontEl.innerText = item.meaning || "意味未設定";
+        if (backMainEl) backMainEl.innerText = item.word || "";
+      }
+
+      if (pointEl) {
+        pointEl.innerText = item.point ? "💡 TOEICポイント: " + item.point : "💡 TOEICポイント: 特記なし";
+      }
+      if (sourceEl) {
+        sourceEl.innerText = item.sourceText ? item.sourceText : "例文なし";
+      }
+      if (counterEl) {
+        counterEl.innerText = (flashcardState.currentIndex + 1) + " / " + flashcardState.currentCards.length;
+      }
+    }
+
+    function shuffleFlashcards() {
+      var list = flashcardState.currentCards;
+      for (var i = list.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var temp = list[i];
+        list[i] = list[j];
+        list[j] = temp;
+      }
+      flashcardState.currentIndex = 0;
+      renderCard();
+    }
+
+    function nextCard() {
+      if (!flashcardState.currentCards || flashcardState.currentCards.length === 0) return;
+      flashcardState.currentIndex = (flashcardState.currentIndex + 1) % flashcardState.currentCards.length;
+      renderCard();
+    }
+
+    function prevCard() {
+      if (!flashcardState.currentCards || flashcardState.currentCards.length === 0) return;
+      flashcardState.currentIndex = (flashcardState.currentIndex - 1 + flashcardState.currentCards.length) % flashcardState.currentCards.length;
+      renderCard();
+    }
+  </script>
+</body>
+</html>
